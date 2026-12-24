@@ -1,3 +1,210 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Lelelilo Orchard</title>
-<style>html,body{height:100%;margin:0}body{display:grid;place-content:center;gap:12px;text-align:center;background:#14110e;color:#efe6d6;font:18px system-ui,sans-serif}p{margin:0;opacity:.7}</style></head>
-<body><h1>Lelelilo Orchard</h1><p>Plant it now. It will be spring again.</p><p>Still being sewn. Coming soon.</p></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14160d">
+<meta name="description" content="Lelelilo Orchard: Plant it now. It will be spring again.">
+<meta name="author" content="lelelilo.com">
+<title>Lelelilo Orchard</title>
+<meta name="game-orientation" content="portrait">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orchard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root { --paper: #f7f3e8; --graphite: #33333b; --faint: #6b6864; --red: #d8605a;
+    --top: env(safe-area-inset-top, 0px); --right: env(safe-area-inset-right, 0px); --bottom: env(safe-area-inset-bottom, 0px); --left: env(safe-area-inset-left, 0px); }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--graphite); overflow: hidden; overscroll-behavior: none; }
+  body { font: 500 16px ui-rounded, 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  canvas#lelelilo { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; outline: none; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; box-sizing: border-box;
+    padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    background: var(--paper); text-align: center; transition: opacity .5s ease; z-index: 2; }
+  .screen.gone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
+  .screen.hidden { display: none; }
+  #loading { --wide: min(100vw, 64dvh); --em: min(calc(var(--wide) * .158), 70px); background: #14160d; justify-content: flex-end; gap: 14px; color: #fff;
+    padding-bottom: calc(max(14px, var(--bottom)) + 64px); }
+  #loading .place { position: absolute; inset: 0 auto; left: 50%; width: var(--wide); height: 100%; transform: translateX(-50%); overflow: hidden;
+    background: center / cover no-repeat #6d7a52; }
+  #loading > :not(.place) { z-index: 1; }
+  #loading h1 { position: absolute; left: 50%; top: calc(var(--top) + 8px + 9.3dvh - var(--em)); width: calc(var(--em) * 5); transform: translateX(-50%); }
+  #loading .title { display: block; width: 100%; filter: drop-shadow(0 1px 5px rgb(18 20 10 / .55)); }
+  #loading .bar { background: rgb(255 255 255 / .32); box-shadow: 0 1px 6px rgb(18 20 10 / .4); }
+  #loading .bar i { background: #fff; }
+  #loading .status, #loading .studio, #loading .studio span { color: #fff; text-shadow: 0 1px 5px rgb(18 20 10 / .8); }
+  h1 { margin: 0; font-size: clamp(22px, 5vw, 30px); font-weight: 700; letter-spacing: .02em; }
+  p { margin: 0; max-width: 32em; line-height: 1.5; color: var(--faint); user-select: text; -webkit-user-select: text; }
+  .bar { width: min(300px, 70vw); height: 3px; background: color-mix(in srgb, var(--graphite) 14%, transparent); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--graphite); transition: width .25s ease; }
+  .status { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+  .browsers { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 30em; }
+  .browsers a { color: var(--graphite); text-decoration: none; padding: 12px 16px; border-radius: 4px; border: 1.5px solid var(--graphite); font-weight: 700; }
+  .err { font: 500 13px ui-monospace, monospace; color: var(--red); white-space: pre-wrap; max-width: min(90vw, 900px); max-height: 40vh; overflow: auto; text-align: left; padding: 12px 14px; border: 1.5px dashed var(--red); user-select: text; -webkit-user-select: text; }
+  .help { max-width: 32em; text-align: left; padding: 12px 16px; border: 1.5px dashed var(--faint); font-size: 14px; line-height: 1.5; }
+  .help.hidden { display: none; }
+  .help ol { margin: 6px 0 0; padding-left: 20px; }
+  code { font: 600 13px ui-monospace, monospace; }
+  #fullscreen-note { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; padding: 12px 18px;
+    border-radius: 999px; background: rgb(0 0 0 / .72); color: #fff; font-size: 14px; white-space: nowrap; }
+  .studio { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 14px 16px;
+    font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--graphite); text-decoration: none; }
+  .studio span { color: var(--red); }
+  .studio:hover { text-decoration: underline; }
+  @media (prefers-reduced-motion: reduce) { .screen, .screen.gone, .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="lelelilo" tabindex="0" aria-label="Lelelilo Orchard"></canvas>
+<div class="screen" id="loading" role="status" aria-live="polite">
+  <div class="place" id="place"></div>
+  <h1><img class="title" src="title.svg" alt="Lelelilo Orchard"></h1>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="status" id="status">Loading…</div>
+  <a class="studio" href="https://lelelilo.com/?ref=lelelilo-orchard" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
+</div>
+<div class="screen hidden" id="unsupported">
+  <h1>This browser can't open the game</h1>
+  <p>Lelelilo Orchard needs <b>WebGPU</b>, which this browser doesn't offer yet. It works in these:</p>
+  <div class="browsers">
+    <a href="https://www.google.com/chrome/" rel="noopener">Chrome · desktop &amp; Android</a>
+    <a href="https://www.microsoft.com/edge" rel="noopener">Edge</a>
+    <a href="https://www.apple.com/safari/" rel="noopener">Safari 26+ · Mac, iPhone, iPad</a>
+  </div>
+  <div class="help hidden" id="linux-help"></div>
+  <p id="why" style="font-size:13px"></p>
+  <a class="studio" href="https://lelelilo.com/?ref=lelelilo-orchard" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
+</div>
+<div class="screen hidden" id="failed">
+  <h1>The game could not start</h1>
+  <p>Something went wrong while starting the game. Starting it again usually helps.</p>
+  <div class="browsers"><a href="." id="again">Try again</a></div>
+  <div class="err" id="errtext"></div>
+  <a class="studio" href="https://lelelilo.com/?ref=lelelilo-orchard" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
+</div>
+<script type="module" src="sound.js?v=029976a"></script>
+<script type="module" src="mobile.js?v=029976a"></script>
+<script type="module">
+  const BUILD = '029976a';
+  window.__lelelilo_build = BUILD;
+  const $ = id => document.getElementById(id);
+  const show = id => { for (const s of ['loading', 'unsupported', 'failed']) $(s).classList.toggle('hidden', s !== id); };
+  const seasons = ['spring', 'summer', 'autumn', 'winter'];
+  let now = 'spring';
+  try { now = seasons.includes(localStorage.getItem('orchard-season')) ? localStorage.getItem('orchard-season') : now; } catch {  }
+  if (new URLSearchParams(location.search).has('demo')) now = 'spring';
+  $('place').style.backgroundImage = `url(first-${now}.webp?v=${BUILD})`;
+  const setProgress = k => { $('bar').style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
+  const fail = e => { console.error(e); $('errtext').textContent = String(e && e.message || e); show('failed'); };
+  $('again').addEventListener('click', e => { e.preventDefault(); location.reload(); });
+  const LINUX = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+  const linuxHelp = () => `<b>On Linux</b>, WebGPU is still switched off by default. In Chrome, Chromium, Brave or Edge:
+    <ol><li>Open <code>chrome://flags</code> and set <b>Unsafe WebGPU Support</b> to Enabled,</li>
+    <li><b>Vulkan</b> to Enabled,</li><li><b>Preferred Ozone platform</b> to X11,</li><li>then relaunch the browser.</li></ol>`;
+  async function hasWebGPU() {
+    if (!navigator.gpu) return 'This browser has no WebGPU.';
+    try { const a = await navigator.gpu.requestAdapter(); return a ? null : 'WebGPU is present but found no usable graphics adapter.'; }
+    catch (e) { return 'WebGPU could not start: ' + e.message; }
+  }
+  const SIZES = {"autumn.pack":2777341,"spring.pack":2672551,"summer.pack":2788792,"winter.pack":2515834,"sound.pack":2758456,"music.pack":3062789,"core.pack":7264344,"pkg/orchard_bg.wasm":944256};
+  const first = {};
+  const progress = () => {
+    const names = Object.keys(first);
+    const all = names.reduce((n, k) => n + SIZES[k], 0), got = names.reduce((n, k) => n + first[k], 0);
+    setProgress(got / all * 0.92);
+  };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function fetched(name, counts) {
+    for (let again = 0; ; again++) {
+      try {
+        const res = await fetch(`./${name}?v=${BUILD}`);
+        if (!res.ok) throw new Error(`Could not download the game (${res.status})`);
+        const reader = res.body.getReader(), parts = [];
+        if (counts) first[name] = 0;
+        for (;;) {
+          const { done, value } = await reader.read(); if (done) break;
+          parts.push(value);
+          if (counts) { first[name] = Math.min(SIZES[name], first[name] + value.length); progress(); }
+        }
+        return new Blob(parts);
+      } catch (e) {
+        if (counts && again >= 3) throw e;
+        await wait(Math.min(800 * (again + 1), 15000));
+      }
+    }
+  }
+  const unpacked = async (name, counts) => {
+    const blob = await fetched(name, counts);
+    return new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  };
+  function* files(pack) {
+    const v = new DataView(pack.buffer), text = new TextDecoder();
+    let at = 8;
+    for (let n = v.getUint32(4, true); n > 0; n--) {
+      const len = v.getUint32(at, true), name = text.decode(pack.subarray(at + 4, at + 4 + len));
+      at += 4 + len;
+      const size = v.getUint32(at, true);
+      yield [name, pack.subarray(at + 4, at + 4 + size)];
+      at += 4 + size;
+    }
+  }
+  const sounds = async name => { for (const [n, bytes] of files(await unpacked(name))) window.orchard?.put(n, bytes); };
+  (async () => {
+    const why = await hasWebGPU();
+    if (why) {
+      $('why').textContent = why;
+      if (LINUX) { $('linux-help').innerHTML = linuxHelp(); $('linux-help').classList.remove('hidden'); }
+      show('unsupported'); return;
+    }
+    try {
+      addEventListener('lelelilo-error', e => fail(e.detail));
+      addEventListener('lelelilo-lost', () => {
+        const anew = () => {
+          if (document.visibilityState !== 'visible') return;
+          document.removeEventListener('visibilitychange', anew);
+          let last = 0;
+          try { last = +sessionStorage.getItem('orchard-anew') || 0; sessionStorage.setItem('orchard-anew', Date.now()); } catch {  }
+          if (Date.now() - last < 60000) fail('The graphics stopped twice.'); else location.reload();
+        };
+        document.addEventListener('visibilitychange', anew);
+        anew();
+      }, { once: true });
+      addEventListener('lelelilo-ready', () => {
+        setProgress(1); $('status').textContent = 'Ready';
+        setTimeout(() => $('loading').classList.add('gone'), 200);
+        $('lelelilo').focus();
+      }, { once: true });
+      for (const n of ['pkg/orchard_bg.wasm', 'core.pack', `${now}.pack`]) first[n] = 0;
+      const [game, wasm, core, season] = await Promise.all([import(`./pkg/orchard.js?v=${BUILD}`), fetched('pkg/orchard_bg.wasm', true),
+        unpacked('core.pack', true), unpacked(`${now}.pack`, true)]);
+      $('status').textContent = 'Starting…';
+      await new Promise(r => setTimeout(r, 30));
+      const module = await WebAssembly.compileStreaming(new Response(wasm, { headers: { 'Content-Type': 'application/wasm' } }));
+      addEventListener('lelelilo-ready', () => {
+        const alone = () => game.apart(false);
+        try {
+          const w = new Worker(`./unpack.js?v=${BUILD}`, { type: 'module' });
+          w.onerror = w.onmessageerror = alone;
+          w.onmessage = ({ data }) => { if (data.failed) alone(); else if (data.up) game.apart(true); else game.unpacked(data.name, data.run); };
+          window.orchard.unpack = (name, file, sizes) => { const own = file.slice(); w.postMessage({ name, file: own, sizes }, [own.buffer]); };
+          w.postMessage({ module });
+        } catch { alone(); }
+      }, { once: true });
+      await game.default({ module_or_path: module });
+      game.give(core); game.give(season); game.begin();
+      const at = seasons.indexOf(now);
+      const rest = [() => sounds('sound.pack'), () => sounds('music.pack')];
+      for (let i = 1; i < 4; i++) rest.push(async () => game.give(await unpacked(`${seasons[(at + i) % 4]}.pack`)));
+      for (const part of rest) {
+        for (;;) {
+          try { await part(); break; } catch (e) { console.warn(e); await wait(5000); }
+        }
+      }
+    } catch (e) { fail(e); }
+  })();
+</script>
+</body>
+</html>
